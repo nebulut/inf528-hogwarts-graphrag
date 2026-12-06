@@ -1,7 +1,7 @@
 # Hogwarts knowledge graph and GraphRAG chatbot
 
 INF 528 · Assignment 4 · Harry Potter Universe  
-Nahit Eren Bulut · Eşref Eren Bulut · Kylian Gouselot
+Nahit Eren Bulut · Eşref Eren Bulut · Kylian Gousselot
 
 [Private GitHub repository](https://github.com/nebulut/inf528-hogwarts-graphrag)
 
@@ -24,7 +24,8 @@ If setup fails, disconnect and delete the temporary runtime and run again. No pr
 
 ## Files
 
-- [Report](docs/Report.pdf) and [editable HTML](docs/Report.html), [slides with speaker notes](docs/Hogwarts.pptx), [five-page reading](docs/reading.pdf).
+- [Report](docs/Report.pdf) and [LaTeX source](docs/Report.tex), [slides with speaker notes](docs/Hogwarts.pptx), [five-page reading](docs/reading.pdf).
+  Compile the standalone Report.tex twice with pdfLaTeX (also supported on Overleaf). No other files are needed.
 - `data/` contains the reading, source-tagged lists, Turtle, prompts, complete test exchanges and build audit.
 - `src/` contains the Colab server setup, RDFLib ontology builder/importer and manual chat/replay functions. Run `python -m src.build` to regenerate the Turtle.
 - `cypher/` contains the LPG, typing, validation and inference queries. [export.cypher](cypher/export.cypher) is a standalone snapshot of the entire KG. Use it **instead of** the staged build, on a separate empty database with cypher-shell. The notebook demonstrates the actual ontology import.

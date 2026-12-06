@@ -1,0 +1,484 @@
+% Compile twice with pdfLaTeX. No external assets or bibliography file.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[top=24mm,bottom=22mm,left=23mm,right=23mm,headheight=14pt,headsep=13pt,footskip=28pt]{geometry}
+\usepackage{xcolor,booktabs,tabularx,fancyvrb,fancyhdr,titlesec,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{152E47}
+\definecolor{accent}{HTML}{145F60}
+\definecolor{faint}{HTML}{63727D}
+\hypersetup{colorlinks,linkcolor=accent,citecolor=accent,urlcolor=accent,
+pdftitle={Who are the housemates at Hogwarts?},
+pdfauthor={Nahit Eren Bulut, Eşref Eren Bulut, Kylian Gousselot}}
+\urlstyle{same}
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\parttitle}{Research report}
+\fancyhead[L]{\footnotesize\sffamily\color{accent}INF 528\quad /\quad Assignment 4}
+\fancyhead[R]{\footnotesize\sffamily\color{faint}\parttitle}
+\fancyfoot[L]{\footnotesize\sffamily\color{faint}Harry Potter Universe\quad /\quad Knowledge graph and GraphRAG}
+\fancyfoot[R]{\small\sffamily\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\linespread{1.055}
+\raggedbottom
+\emergencystretch=1.5em
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.55em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\newcommand{\minor}[1]{\par\addvspace{8pt}{\color{accent}\sffamily\bfseries #1\par}\nobreak}
+\newcommand{\term}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\capt}[2]{\par\addvspace{6pt}{\small\color{ink}\textbf{#1.} #2\par}\nobreak}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\field}[1]{\textcolor{accent}{\sffamily\bfseries #1}}
+\newcommand{\codecell}[1]{\leavevmode{\fontsize{9.8}{12.4}\selectfont\ttfamily\frenchspacing\color{ink}#1\par}}
+\DefineVerbatimEnvironment{snippet}{Verbatim}{fontsize=\small,formatcom=\color{ink},xleftmargin=1em,baselinestretch=1}
+\newcommand{\repo}{\url{https://github.com/nebulut/inf528-hogwarts-graphrag}}
+\begin{document}
+
+{\color{ink}\fontsize{23}{27}\selectfont\bfseries Who are the housemates at Hogwarts?\par}
+{\sffamily\large\color{accent}Tracing explicit and inferred evidence in a Text2Cypher chatbot\par}
+\smallskip
+{Nahit Eren Bulut\quad\textperiodcentered\quad Eşref Eren Bulut\quad\textperiodcentered\quad Kylian Gousselot\par}
+\medskip
+{\small\textbf{Abstract.}
+Two membership links can establish that two students share a house. We examined what changes when a chatbot can retrieve that connection as a single link. We built a Neo4j graph from five pages of Harry Potter summaries, added an RDFS ontology and stored the results of a shared-house rule. The rule added 33 links to 28 explicit relationships. Of five test questions, four used explicit evidence and one required a new link. The direct lookup for Cho Chang and Luna Lovegood changed from zero rows to one. The chatbot could then name the shared house and identify the rule behind its answer.\par}
+
+\section{Introduction and graph construction}
+Our source, \emph{Students of Hogwarts}, summarizes selected scenes from five novels by J.\,K. Rowling~\cite{stone,chamber,prisoner,goblet,order}. Each page gives chapter references. We selected three kinds of facts about 15 students and four houses (Table~1). The Cypher \term{CREATE} statement in \term{lpg.cypher} builds the labeled property graph (LPG) from this list. Each node has an ID, a display name and a label. At this stage, \term{Student} and \term{House} are labels only.
+
+Each explicit edge points back to a page in the reading. We kept Ron's first membership record on P1 and added his sibling links from P2. We treated the statement that five Weasleys are siblings as evidence for each pair. We did not add friendships from shared scenes or shared houses. Appendix~A lists the resulting 28 edges.
+
+\capt{Table 1}{Explicit relationships in the LPG. Each carries a page code and \term{inferred=false}.}
+{\small
+\begin{tabularx}{\linewidth}{@{}lrY@{}}
+\toprule
+Type & Count & Selection from the reading\\
+\midrule
+\term{MEMBER_OF} & 15 & One membership per student. Ron appears twice but has one ID.\\
+\term{FRIEND_OF} & 3 & The three friendships among Harry, Ron and Hermione.\\
+\term{SIBLING_OF} & 10 & All pairs among the five siblings named together on page P2.\\
+\bottomrule
+\end{tabularx}\par}
+
+The LPG answers “Which house does Hermione belong to?” (Gryffindor) and “Who are Harry's friends in the graph?” (Hermione and Ron). A direct search for Cho's housemate link to Luna returns no rows. Their two memberships already supply the evidence for that link, as Figure~1 shows.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small\sffamily,
+ person/.style={draw=ink,text=ink,inner sep=5pt,minimum width=2.6cm},
+ edge/.style={->,ink,semithick}]
+\node[person] (c) at (0,0) {Cho Chang};
+\node[person] (l) at (11.1,0) {Luna Lovegood};
+\node[person,fill=ink,text=white] (h) at (5.55,1.25) {Ravenclaw};
+\draw[edge] (c.north east) -- node[above,sloped,font=\footnotesize\ttfamily] {MEMBER\_OF} (h.west);
+\draw[edge] (l.north west) -- node[above,sloped,font=\footnotesize\ttfamily] {MEMBER\_OF} (h.east);
+\draw[->,thick,dashed,accent] (c.east) -- node[below,font=\footnotesize\ttfamily] {HOUSEMATE\_OF} (l.west);
+\end{tikzpicture}
+\end{center}
+\capt{Figure 1}{The LPG contains the two solid links. The rule adds the dashed link. Its arrow records the storage order, although the housemate relation is symmetric.}
+
+\newpage
+\section{Ontology, validation and inference}
+\minor{Linking labels to classes}
+RDFLib writes the ontology as 23 RDF triples in Turtle. The \term{rdflib-neo4j} store~\cite{store} imports them as seven schema nodes and nine edges. Each schema node retains its URI and a label matching a graph label or relationship type. Every data node receives one \term{INSTANCE_OF} link to its class. This excerpt shows how the ontology types a membership.
+
+\begin{snippet}
+hp:Student a rdfs:Class ;
+    rdfs:label "Student" ;
+    rdfs:subClassOf hp:Character .
+
+hp:MEMBER_OF a rdf:Property ;
+    rdfs:label "MEMBER_OF" ;
+    rdfs:domain hp:Student ;
+    rdfs:range hp:House .
+\end{snippet}
+
+RDFS domain and range declarations describe the types of the endpoints~\cite{rdfs}. A separate Cypher query checks them. It follows zero or more subclass links after \term{INSTANCE_OF}. Thus, a student satisfies the \term{Character} requirement on a friendship or sibling link. The check returned \term{[]} on all 28 explicit edges and again on the 61 edges after inference. Reversing Cho's membership in a temporary transaction caused both endpoint checks to fail. The transaction was rolled back.
+
+\minor{Storing one link per pair}
+The rule joins two memberships on the same house. Comparing IDs excludes self-links and chooses one direction. \term{MERGE} reuses an existing pair. Only new links receive the flag.
+
+\begin{snippet}
+MATCH (a:Student)-[:MEMBER_OF]->(h:House)<-[:MEMBER_OF]-(b:Student)
+WHERE a.id < b.id
+MERGE (a)-[r:HOUSEMATE_OF]->(b)
+ON CREATE SET r.inferred = true;
+\end{snippet}
+
+\capt{Table 2}{For $n$ students in a house, the rule produces $n(n-1)/2$ distinct pairs.}
+{\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+ & Gryffindor & Slytherin & Ravenclaw & Hufflepuff & Total\\
+\midrule
+Students & 8 & 3 & 2 & 2 & 15\\
+Pairs & 28 & 3 & 1 & 1 & 33\\
+\bottomrule
+\end{tabular*}\par}
+Neo4j created all 33 expected links. Running the rule again added zero. Including the ontology and typing links, the knowledge graph (KG) has 26 nodes and 89 relationships.
+
+\minor{Before and after}
+In the LPG stage we could not answer “Are Cho Chang and Luna Lovegood housemates?” by direct lookup because the graph stored only their separate memberships. After adding the ontology and the inference rule, the \term{HOUSEMATE_OF} relationship became part of the graph and we can now answer this question. The same query now returns Ravenclaw with \term{inferred=true}.
+
+\newpage
+\section{GraphRAG chatbot design}
+Graph retrieval-augmented generation (GraphRAG) uses graph evidence to guide a language model’s answer. The Colab notebook implements this through two manual exchanges with ChatGPT. In the first, ChatGPT receives the question and graph schema and produces Cypher. In the second, it receives the question, query and raw rows from Neo4j and writes an answer grounded in those rows. Appendix~D gives both prompt templates.
+
+\minor{Retrieval and evidence labels}
+The user reviews the proposed query. Python checks that it starts with \term{MATCH}, rejects specified operations, checks the plan with \term{EXPLAIN} and runs it in a read transaction. Each row must contain a Boolean \term{inferred} value. If any supporting edge is inferred, the answer begins with \emph{Inferred.} Otherwise it begins with \emph{Explicit.} An empty result calls for \emph{No evidence.}
+
+The notebook also offers replay. It runs a saved query and compares the returned rows and evidence label with the saved exchange before displaying the answer. Replay makes the demonstration repeatable without another call to ChatGPT. For a new question the user copies the prompts and responses between the notebook and the chat window.
+
+\section{Test results and error analysis}
+Five reviewed questions cover entity information, relationships, paths, lists and comparisons. All five queries reproduced the saved results on Neo4j Community 5.26.0. Table~3 shows the two evidence types. In Q2 the second match traces the inferred pair back to the two explicit memberships that justify the answer.
+
+\capt{Table 3}{Two representative exchanges. The raw rows preserve the Boolean evidence flag.}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q1} & \textbf{Entity information}\\
+\midrule
+Question & Which house does Hermione Granger belong to?\\[6pt]
+Cypher & \codecell{MATCH (:Student \{id: \textquotesingle{}hermione\textquotesingle{}\})-[m:MEMBER\_OF]->(h:House)\newline
+RETURN h.name AS house, m.inferred AS inferred}\\[6pt]
+Raw rows & \codecell{[\{"house": "Gryffindor", "inferred": false\}]}\\[6pt]
+Answer & Explicit. Hermione Granger belongs to Gryffindor.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q2} & \textbf{Relationship}\\
+\midrule
+Question & Are Cho Chang and Luna Lovegood housemates?\\[6pt]
+Cypher & \codecell{MATCH (c:Student \{id: \textquotesingle{}cho\textquotesingle{}\})-[r:HOUSEMATE\_OF]-(l:Student \{id: \textquotesingle{}luna\textquotesingle{}\})\newline
+MATCH (c)-[:MEMBER\_OF]->(h:House)<-[:MEMBER\_OF]-(l)\newline
+RETURN h.name AS house, r.inferred AS inferred}\\[6pt]
+Raw rows & \codecell{[\{"house": "Ravenclaw", "inferred": true\}]}\\[6pt]
+Answer & Inferred. Yes. The shared-house rule links Cho Chang and Luna Lovegood in Ravenclaw.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+
+\newpage
+\minor{A query that misses a valid pair}
+None of the five final queries failed. To test a possible Text2Cypher error, we deliberately changed Q2 to look for a link pointing from Luna to Cho. This query returned \term{[]}.
+
+\begin{snippet}
+MATCH (:Student {id: 'luna'})-[r:HOUSEMATE_OF]->
+      (:Student {id: 'cho'})
+RETURN r.inferred AS inferred
+\end{snippet}
+
+The rule stores the pair from Cho to Luna because \term{cho} sorts before \term{luna}. Removing the arrowhead recovers the match. The prompt therefore instructs the model to query symmetric links in either direction. This controlled test does not measure how often ChatGPT makes the mistake.
+
+\capt{Table 4}{The remaining questions use explicit evidence. Appendix~E gives all five exchanges.}
+{\small
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+Test & Question type & Result in the selected graph\\
+\midrule
+Q3 & Path-finding & Harry is Ron's friend. Ron is Ginny's sibling.\\
+Q4 & Listing & Slytherin includes Draco Malfoy, Gregory Goyle and Vincent Crabbe.\\
+Q5 & Comparison & Gryffindor has eight students and Slytherin has three.\\
+\bottomrule
+\end{tabularx}\par}
+
+\section{Discussion and limitations}
+Q3 illustrates why the question must guide the choice of edge types. Harry and Ginny now share a one-edge housemate link. To find the shortest path using only friendship and sibling ties, the query must exclude that shortcut and the class nodes. The two-step path via Ron counts as explicit because both links are explicit. The same reasoning applies to counting memberships in Q5.
+
+The selection of scenes shapes the results. Gryffindor accounts for eight of the 15 students and 28 of the 33 inferred pairs. Its five-student lead over Slytherin says nothing about house sizes across the novels. Membership alone also gives no evidence of friendship, a shared dormitory or attendance in the same year.
+
+Storing the pairs makes direct lookup possible, but their number grows quadratically with house size. If a membership changes, the rule leaves obsolete pairs in place. Rebuilding the graph from the revised list would remove them. A further limitation is that query checks cannot decide whether the model understood the question. Five reviewed cases give no estimate of accuracy on unseen questions.
+
+\section{Conclusion}
+For Cho and Luna, the two memberships remain the underlying evidence. The KG makes their connection directly searchable and records how it was obtained. Returning that flag with the house name lets the chatbot explain why one answer relies on a rule while another draws on a relationship from the reading.
+
+\newpage
+\renewcommand{\parttitle}{References and AI use}
+\begin{thebibliography}{9}
+\bibitem{stone} J. K. Rowling. \emph{Harry Potter and the Philosopher's Stone}. Bloomsbury, 1997. Chapters 6, 7, 10 and 11.
+\bibitem{chamber} J. K. Rowling. \emph{Harry Potter and the Chamber of Secrets}. Bloomsbury, 1998. Chapters 5, 10, 11 and 12.
+\bibitem{prisoner} J. K. Rowling. \emph{Harry Potter and the Prisoner of Azkaban}. Bloomsbury, 1999. Chapters 9 and 13.
+\bibitem{goblet} J. K. Rowling. \emph{Harry Potter and the Goblet of Fire}. Bloomsbury, 2000. Chapters 20, 23 and 25.
+\bibitem{order} J. K. Rowling. \emph{Harry Potter and the Order of the Phoenix}. Bloomsbury, 2003. Chapters 10, 16 and 26.
+\bibitem{store} Neo4j Labs. \emph{rdflib-neo4j}, version 1.1.\\
+\url{https://github.com/neo4j-labs/rdflib-neo4j}
+\bibitem{rdfs} D. Brickley and R. V. Guha, editors. \emph{RDF Schema 1.1}. W3C Recommendation, 25 February 2014. \url{https://www.w3.org/TR/rdf-schema/}
+\end{thebibliography}
+
+\minor{Project repository and source material}
+\repo
+
+The accompanying \emph{Students of Hogwarts} reading lists the relevant chapters and supporting Harry Potter Lexicon entries on each page. Page codes P1--P5 refer to this reading.
+
+\capt{Table 5}{Files for reproducing the graph and checking the results.}
+{\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+File & Purpose\\
+\midrule
+\term{Hogwarts.ipynb} & Self-contained Colab notebook for the staged build, replay and new questions.\\
+\term{data/audit.json} & Before and after results, counts, validation and negative control.\\
+\term{data/tests.json} & Saved queries, rows and answers.\\
+\term{cypher/export.cypher} & Snapshot of the completed graph for a separate empty database.\\
+\term{tests/test_graph.py} & Integration checks for the LPG, inferred pairs and chatbot exchanges.\\
+\bottomrule
+\end{tabularx}\par}
+
+\minor{AI-use note}
+ChatGPT helped summarize the scenes and design the graph and ontology. It drafted the Cypher, including the initial \term{CREATE} statement, the Python code, the report and the slides. For the chatbot tests, it translated the questions into Cypher and wrote answers from the rows returned by Neo4j. Replay checks the saved exchanges against fresh query results.
+
+\newpage
+\appendix
+\renewcommand{\parttitle}{Appendix}
+\section{Entities and explicit relationships}
+The first 15 rows of Table~6 list every student and identify the four houses. A student's ID is the lowercase first name. A house ID is the lowercase house name. Each ID occurs on one node. Friendship and sibling pairs use the lower ID as the source and can be read in either direction.
+
+\capt{Table 6}{All 28 explicit edges in stored order, with the source page for each.}
+{\small\renewcommand{\arraystretch}{1.36}
+\begin{tabularx}{\linewidth}{@{}YlYr@{}}
+\toprule
+Source node & Relationship & Target node & Page\\
+\midrule
+Harry Potter & \term{MEMBER_OF} & Gryffindor & P1\\
+Ron Weasley & \term{MEMBER_OF} & Gryffindor & P1\\
+Hermione Granger & \term{MEMBER_OF} & Gryffindor & P1\\
+Neville Longbottom & \term{MEMBER_OF} & Gryffindor & P1\\
+Fred Weasley & \term{MEMBER_OF} & Gryffindor & P2\\
+George Weasley & \term{MEMBER_OF} & Gryffindor & P2\\
+Ginny Weasley & \term{MEMBER_OF} & Gryffindor & P2\\
+Percy Weasley & \term{MEMBER_OF} & Gryffindor & P2\\
+Draco Malfoy & \term{MEMBER_OF} & Slytherin & P3\\
+Vincent Crabbe & \term{MEMBER_OF} & Slytherin & P3\\
+Gregory Goyle & \term{MEMBER_OF} & Slytherin & P3\\
+Cho Chang & \term{MEMBER_OF} & Ravenclaw & P4\\
+Luna Lovegood & \term{MEMBER_OF} & Ravenclaw & P4\\
+Cedric Diggory & \term{MEMBER_OF} & Hufflepuff & P5\\
+Justin Finch-Fletchley & \term{MEMBER_OF} & Hufflepuff & P5\\
+\midrule
+Harry Potter & \term{FRIEND_OF} & Hermione Granger & P1\\
+Harry Potter & \term{FRIEND_OF} & Ron Weasley & P1\\
+Hermione Granger & \term{FRIEND_OF} & Ron Weasley & P1\\
+\midrule
+Fred Weasley & \term{SIBLING_OF} & George Weasley & P2\\
+Fred Weasley & \term{SIBLING_OF} & Ginny Weasley & P2\\
+Fred Weasley & \term{SIBLING_OF} & Percy Weasley & P2\\
+Fred Weasley & \term{SIBLING_OF} & Ron Weasley & P2\\
+George Weasley & \term{SIBLING_OF} & Ginny Weasley & P2\\
+George Weasley & \term{SIBLING_OF} & Percy Weasley & P2\\
+George Weasley & \term{SIBLING_OF} & Ron Weasley & P2\\
+Ginny Weasley & \term{SIBLING_OF} & Percy Weasley & P2\\
+Ginny Weasley & \term{SIBLING_OF} & Ron Weasley & P2\\
+Percy Weasley & \term{SIBLING_OF} & Ron Weasley & P2\\
+\bottomrule
+\end{tabularx}\par}
+The assertion on P2 that all five Weasleys are siblings is recorded as ten explicit pairs. No parentage rule was applied.
+
+\newpage
+\section{Graph schema}
+\capt{Table 7}{Neo4j labels, relationship types and properties after inference.}
+{\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Element & Properties or endpoints\\
+\midrule
+\term{Student}, \term{House} & \term{id}, \term{name} (strings).\\
+\term{Resource:Class}, \term{Resource:Property} & \term{uri}, \term{label} (strings). Resource URIs are unique.\\
+\term{MEMBER_OF}, \term{FRIEND_OF}, \term{SIBLING_OF} & \term{source} (page code), \term{inferred=false} (Boolean).\\
+\term{HOUSEMATE_OF} & \term{inferred=true} (Boolean).\\
+\term{INSTANCE_OF} & Data node to its class. No properties.\\
+\term{domain}, \term{range} & Property to class. No properties.\\
+\term{subClassOf} & Student class to Character class. No properties.\\
+\bottomrule
+\end{tabularx}\par}
+
+\section{Full RDFS ontology}
+The store keeps local predicate names, so \term{rdfs:domain} becomes \term{domain}. A property's \term{rdfs:label} matches its Cypher relationship type. All 23 triples appear below.
+\begin{snippet}
+@prefix hp: <https://example.org/hp#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+hp:Character a rdfs:Class ;
+    rdfs:label "Character" .
+
+hp:House a rdfs:Class ;
+    rdfs:label "House" .
+
+hp:Student a rdfs:Class ;
+    rdfs:label "Student" ;
+    rdfs:subClassOf hp:Character .
+
+hp:FRIEND_OF a rdf:Property ;
+    rdfs:label "FRIEND_OF" ;
+    rdfs:domain hp:Character ;
+    rdfs:range hp:Character .
+
+hp:HOUSEMATE_OF a rdf:Property ;
+    rdfs:label "HOUSEMATE_OF" ;
+    rdfs:domain hp:Student ;
+    rdfs:range hp:Student .
+
+hp:MEMBER_OF a rdf:Property ;
+    rdfs:label "MEMBER_OF" ;
+    rdfs:domain hp:Student ;
+    rdfs:range hp:House .
+
+hp:SIBLING_OF a rdf:Property ;
+    rdfs:label "SIBLING_OF" ;
+    rdfs:domain hp:Character ;
+    rdfs:range hp:Character .
+\end{snippet}
+
+\newpage
+\section{Prompt templates and validation query}
+Python replaces the fields in braces when exchanging the following prompts with ChatGPT. Long lines are wrapped for readability.
+
+\minor{Prompt 1 \quad Question to Cypher}
+\begin{snippet}
+Write one read-only Neo4j 5 MATCH query in plain Cypher for the question. Data
+nodes are Student and House with id and name. IDs are lowercase first names or
+lowercase house names. Student -MEMBER_OF-> House is directed. FRIEND_OF and
+SIBLING_OF connect students. These explicit edges carry source (P1-P5) and
+inferred=false. HOUSEMATE_OF connects students and has inferred=true. Match all
+student pairs without arrows, since only the lower ID points to the higher. For
+housemates require the stored edge and retrieve the common house. Restrict paths
+to the requested edge types and bound their length. Exclude Resource nodes and
+INSTANCE_OF. Sort multirow results. Return a boolean called inferred from the
+evidence (any inferred edge for paths or groups). No writes, procedures or
+external data. Question: {question}
+\end{snippet}
+
+\minor{Prompt 2 \quad Returned rows to an answer}
+\begin{snippet}
+Answer the question using only the returned rows. Start with Explicit. if all
+flags are false or Inferred. if any flag is true. In the latter case explain the
+shared-house rule. Limit counts and lists to this graph. If there are no rows say
+No evidence. Do not infer a negative from an absent edge. Question: {question}
+Cypher: {query}
+Rows: {rows}
+\end{snippet}
+
+\minor{Domain and range check}
+The query returns one row per violation and includes undeclared relationship types. It skips the ontology edges and typing links. The empty list in the audit means it found no violations.
+\begin{snippet}
+// Check story edges. Schema edges and typing links have a separate role.
+MATCH (s)-[r]->(t)
+WHERE type(r) <> 'INSTANCE_OF' AND NOT (s:Resource AND t:Resource)
+OPTIONAL MATCH (p:Resource:Property {label: type(r)})
+OPTIONAL MATCH (p)-[:domain]->(d:Class)
+OPTIONAL MATCH (p)-[:range]->(v:Class)
+WITH s, r, t, d, v,
+     d IS NOT NULL AND EXISTS {
+       MATCH (s)-[:INSTANCE_OF]->(c:Class)-[:subClassOf*0..]->(d)
+       WHERE c.label IN labels(s)
+     } AS domainOK,
+     v IS NOT NULL AND EXISTS {
+       MATCH (t)-[:INSTANCE_OF]->(c:Class)-[:subClassOf*0..]->(v)
+       WHERE c.label IN labels(t)
+     } AS rangeOK
+WHERE NOT domainOK OR NOT rangeOK
+RETURN s.name AS source, type(r) AS relation, t.name AS target,
+       d.label AS expectedDomain, v.label AS expectedRange, domainOK, rangeOK
+ORDER BY source, relation, target;
+\end{snippet}
+
+\newpage
+\section{Complete chatbot test table}
+Each entry contains the natural-language question, generated query, raw Neo4j rows and final answer. The row lists are shown as JSON. The answers match the saved exchanges.
+
+\capt{Table 8}{Five chatbot tests, part 1 of 2.}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q1} & \textbf{Entity information}\\
+\midrule
+Question & Which house does Hermione Granger belong to?\\[6pt]
+Cypher & \codecell{MATCH (:Student \{id: \textquotesingle{}hermione\textquotesingle{}\})-[m:MEMBER\_OF]->(h:House)\newline
+RETURN h.name AS house, m.inferred AS inferred}\\[6pt]
+Raw rows & \codecell{[\{"house": "Gryffindor", "inferred": false\}]}\\[6pt]
+Answer & Explicit. Hermione Granger belongs to Gryffindor.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q2} & \textbf{Relationship}\\
+\midrule
+Question & Are Cho Chang and Luna Lovegood housemates?\\[6pt]
+Cypher & \codecell{MATCH (c:Student \{id: \textquotesingle{}cho\textquotesingle{}\})-[r:HOUSEMATE\_OF]-(l:Student \{id: \textquotesingle{}luna\textquotesingle{}\})\newline
+MATCH (c)-[:MEMBER\_OF]->(h:House)<-[:MEMBER\_OF]-(l)\newline
+RETURN h.name AS house, r.inferred AS inferred}\\[6pt]
+Raw rows & \codecell{[\{"house": "Ravenclaw", "inferred": true\}]}\\[6pt]
+Answer & Inferred. Yes. The shared-house rule links Cho Chang and Luna Lovegood in Ravenclaw.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q3} & \textbf{Path-finding}\\
+\midrule
+Question & What is the shortest path from Harry Potter to Ginny Weasley using only friendship and sibling links?\\[6pt]
+Cypher & \codecell{MATCH (a:Student \{id: \textquotesingle{}harry\textquotesingle{}\}), (b:Student \{id: \textquotesingle{}ginny\textquotesingle{}\})\newline
+MATCH p = shortestPath((a)-[:FRIEND\_OF\textbar{}SIBLING\_OF*1..14]-(b))\newline
+RETURN [n IN nodes(p) \textbar{} n.name] AS path,\newline
+\hspace*{3em}[r IN relationships(p) \textbar{} type(r)] AS links,\newline
+\hspace*{3em}any(r IN relationships(p) WHERE r.inferred) AS inferred}\\[6pt]
+Raw rows & \codecell{[\{"path": ["Harry Potter", "Ron Weasley", "Ginny Weasley"],\newline
+"links": ["FRIEND\_OF", "SIBLING\_OF"], "inferred": false\}]}\\[6pt]
+Answer & Explicit. The shortest path has two links. Harry Potter is a friend of Ron Weasley, who is a sibling of Ginny Weasley.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+
+\newpage
+\capt{Table 8 (continued)}{Five chatbot tests, part 2 of 2.}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q4} & \textbf{Listing}\\
+\midrule
+Question & Which Slytherin students appear in the graph?\\[6pt]
+Cypher & \codecell{MATCH (s:Student)-[m:MEMBER\_OF]->(:House \{id: \textquotesingle{}slytherin\textquotesingle{}\})\newline
+RETURN s.name AS student, m.inferred AS inferred\newline
+ORDER BY student}\\[6pt]
+Raw rows & \codecell{[\{"student": "Draco Malfoy", "inferred": false\},\newline
+\{"student": "Gregory Goyle", "inferred": false\},\newline
+\{"student": "Vincent Crabbe", "inferred": false\}]}\\[6pt]
+Answer & Explicit. The graph lists Draco Malfoy, Gregory Goyle and Vincent Crabbe in Slytherin.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+{\small
+\begin{tabularx}{\linewidth}{@{}p{1.55cm}Y@{}}
+\toprule
+\field{Q5} & \textbf{Comparison}\\
+\midrule
+Question & How many students are in Gryffindor and Slytherin in this graph?\\[6pt]
+Cypher & \codecell{MATCH (h:House)\newline
+WHERE h.id IN [\textquotesingle{}gryffindor\textquotesingle{}, \textquotesingle{}slytherin\textquotesingle{}]\newline
+OPTIONAL MATCH (s:Student)-[m:MEMBER\_OF]->(h)\newline
+RETURN h.name AS house, count(DISTINCT s) AS students,\newline
+\hspace*{3em}any(flag IN collect(m.inferred) WHERE flag) AS inferred\newline
+ORDER BY house}\\[6pt]
+Raw rows & \codecell{[\{"house": "Gryffindor", "students": 8, "inferred": false\},\newline
+\{"house": "Slytherin", "students": 3, "inferred": false\}]}\\[6pt]
+Answer & Explicit. The graph contains 8 Gryffindor students and 3 Slytherin students, a difference of 5.\\
+\bottomrule
+\end{tabularx}\par\medskip}
+
+\minor{Negative control for the validator}
+The following temporary edge reverses the roles of a student and a house. The same validation query that returned an empty list on the completed KG returned the row below. The build then rolled back the transaction.
+
+\begin{snippet}
+MATCH (s:Student {id:'cho'})-[:MEMBER_OF]->(h:House)
+CREATE (h)-[:MEMBER_OF]->(s)
+
+[{"source": "Ravenclaw", "relation": "MEMBER_OF", "target": "Cho Chang",
+  "expectedDomain": "Student", "expectedRange": "House",
+  "domainOK": false, "rangeOK": false}]
+\end{snippet}
+\end{document}
+
