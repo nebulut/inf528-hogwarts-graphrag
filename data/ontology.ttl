@@ -1,0 +1,34 @@
+@prefix hp: <https://example.org/hp#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+hp:Character a rdfs:Class ;
+    rdfs:label "Character" .
+
+hp:House a rdfs:Class ;
+    rdfs:label "House" .
+
+hp:Student a rdfs:Class ;
+    rdfs:label "Student" ;
+    rdfs:subClassOf hp:Character .
+
+hp:FRIEND_OF a rdf:Property ;
+    rdfs:label "FRIEND_OF" ;
+    rdfs:domain hp:Character ;
+    rdfs:range hp:Character .
+
+hp:HOUSEMATE_OF a rdf:Property ;
+    rdfs:label "HOUSEMATE_OF" ;
+    rdfs:domain hp:Student ;
+    rdfs:range hp:Student .
+
+hp:MEMBER_OF a rdf:Property ;
+    rdfs:label "MEMBER_OF" ;
+    rdfs:domain hp:Student ;
+    rdfs:range hp:House .
+
+hp:SIBLING_OF a rdf:Property ;
+    rdfs:label "SIBLING_OF" ;
+    rdfs:domain hp:Character ;
+    rdfs:range hp:Character .
+

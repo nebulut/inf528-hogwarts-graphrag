@@ -1,0 +1,39 @@
+{
+  "lpg_nodes": 19,
+  "explicit_edges": 28,
+  "harry_before": [],
+  "cho_before": [],
+  "ontology_nodes": 7,
+  "ontology_edges": 9,
+  "instance_links": 19,
+  "violations_before": [],
+  "inferred_edges": 33,
+  "second_run_created": 0,
+  "violations_after": [],
+  "harry_after": [
+    "Fred Weasley",
+    "George Weasley",
+    "Ginny Weasley",
+    "Hermione Granger",
+    "Neville Longbottom",
+    "Percy Weasley",
+    "Ron Weasley"
+  ],
+  "cho_after": [
+    {
+      "house": "Ravenclaw",
+      "inferred": true
+    }
+  ],
+  "rolled_back_probe": [
+    {
+      "source": "Ravenclaw",
+      "relation": "MEMBER_OF",
+      "target": "Cho Chang",
+      "expectedDomain": "Student",
+      "expectedRange": "House",
+      "domainOK": false,
+      "rangeOK": false
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+from	type	to	source
+Harry Potter	MEMBER_OF	Gryffindor	P1
+Ron Weasley	MEMBER_OF	Gryffindor	P1
+Hermione Granger	MEMBER_OF	Gryffindor	P1
+Neville Longbottom	MEMBER_OF	Gryffindor	P1
+Fred Weasley	MEMBER_OF	Gryffindor	P2
+George Weasley	MEMBER_OF	Gryffindor	P2
+Ginny Weasley	MEMBER_OF	Gryffindor	P2
+Percy Weasley	MEMBER_OF	Gryffindor	P2
+Draco Malfoy	MEMBER_OF	Slytherin	P3
+Vincent Crabbe	MEMBER_OF	Slytherin	P3
+Gregory Goyle	MEMBER_OF	Slytherin	P3
+Cho Chang	MEMBER_OF	Ravenclaw	P4
+Luna Lovegood	MEMBER_OF	Ravenclaw	P4
+Cedric Diggory	MEMBER_OF	Hufflepuff	P5
+Justin Finch-Fletchley	MEMBER_OF	Hufflepuff	P5
+Harry Potter	FRIEND_OF	Hermione Granger	P1
+Harry Potter	FRIEND_OF	Ron Weasley	P1
+Hermione Granger	FRIEND_OF	Ron Weasley	P1
+Fred Weasley	SIBLING_OF	George Weasley	P2
+Fred Weasley	SIBLING_OF	Ginny Weasley	P2
+Fred Weasley	SIBLING_OF	Percy Weasley	P2
+Fred Weasley	SIBLING_OF	Ron Weasley	P2
+George Weasley	SIBLING_OF	Ginny Weasley	P2
+George Weasley	SIBLING_OF	Percy Weasley	P2
+George Weasley	SIBLING_OF	Ron Weasley	P2
+Ginny Weasley	SIBLING_OF	Percy Weasley	P2
+Ginny Weasley	SIBLING_OF	Ron Weasley	P2
+Percy Weasley	SIBLING_OF	Ron Weasley	P2

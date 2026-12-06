@@ -1,0 +1,89 @@
+[
+  {
+    "id": "Q1",
+    "kind": "Entity information",
+    "question": "Which house does Hermione Granger belong to?",
+    "query": "MATCH (:Student {id: 'hermione'})-[m:MEMBER_OF]->(h:House)\nRETURN h.name AS house, m.inferred AS inferred",
+    "rows": [
+      {
+        "house": "Gryffindor",
+        "inferred": false
+      }
+    ],
+    "answer": "Explicit. Hermione Granger belongs to Gryffindor."
+  },
+  {
+    "id": "Q2",
+    "kind": "Relationship",
+    "question": "Are Cho Chang and Luna Lovegood housemates?",
+    "query": "MATCH (c:Student {id: 'cho'})-[r:HOUSEMATE_OF]-(l:Student {id: 'luna'})\nMATCH (c)-[:MEMBER_OF]->(h:House)<-[:MEMBER_OF]-(l)\nRETURN h.name AS house, r.inferred AS inferred",
+    "rows": [
+      {
+        "house": "Ravenclaw",
+        "inferred": true
+      }
+    ],
+    "answer": "Inferred. Yes. The shared-house rule links Cho Chang and Luna Lovegood in Ravenclaw."
+  },
+  {
+    "id": "Q3",
+    "kind": "Path-finding",
+    "question": "What is the shortest path from Harry Potter to Ginny Weasley using only friendship and sibling links?",
+    "query": "MATCH (a:Student {id: 'harry'}), (b:Student {id: 'ginny'})\nMATCH p = shortestPath((a)-[:FRIEND_OF|SIBLING_OF*1..14]-(b))\nRETURN [n IN nodes(p) | n.name] AS path,\n       [r IN relationships(p) | type(r)] AS links,\n       any(r IN relationships(p) WHERE r.inferred) AS inferred",
+    "rows": [
+      {
+        "path": [
+          "Harry Potter",
+          "Ron Weasley",
+          "Ginny Weasley"
+        ],
+        "links": [
+          "FRIEND_OF",
+          "SIBLING_OF"
+        ],
+        "inferred": false
+      }
+    ],
+    "answer": "Explicit. The shortest path has two links. Harry Potter is a friend of Ron Weasley, who is a sibling of Ginny Weasley."
+  },
+  {
+    "id": "Q4",
+    "kind": "Listing",
+    "question": "Which Slytherin students appear in the graph?",
+    "query": "MATCH (s:Student)-[m:MEMBER_OF]->(:House {id: 'slytherin'})\nRETURN s.name AS student, m.inferred AS inferred\nORDER BY student",
+    "rows": [
+      {
+        "student": "Draco Malfoy",
+        "inferred": false
+      },
+      {
+        "student": "Gregory Goyle",
+        "inferred": false
+      },
+      {
+        "student": "Vincent Crabbe",
+        "inferred": false
+      }
+    ],
+    "answer": "Explicit. The graph lists Draco Malfoy, Gregory Goyle and Vincent Crabbe in Slytherin."
+  },
+  {
+    "id": "Q5",
+    "kind": "Comparison",
+    "question": "How many students are in Gryffindor and Slytherin in this graph?",
+    "query": "MATCH (h:House)\nWHERE h.id IN ['gryffindor', 'slytherin']\nOPTIONAL MATCH (s:Student)-[m:MEMBER_OF]->(h)\nRETURN h.name AS house, count(DISTINCT s) AS students,\n       any(flag IN collect(m.inferred) WHERE flag) AS inferred\nORDER BY house",
+    "rows": [
+      {
+        "house": "Gryffindor",
+        "students": 8,
+        "inferred": false
+      },
+      {
+        "house": "Slytherin",
+        "students": 3,
+        "inferred": false
+      }
+    ],
+    "answer": "Explicit. The graph contains 8 Gryffindor students and 3 Slytherin students, a difference of 5."
+  }
+]
